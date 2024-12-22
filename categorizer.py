@@ -261,13 +261,13 @@ def process_single_book(row, categories, writer, output_file) -> None:
     """
     book_id = row["id"]
     title = row.get("title", "")
-    # ai_description = row.get("ai_description", None)
-    description = row.get("description", "")
-    tags = row.get("tags", "")
+    ai_description = row.get("ai_description", None)
+    # description = row.get("description", "")
+    summary = row.get("summary", "") # Any additional metadata that could be useful
 
     logging.info("Processing book ID: %s", book_id)
     # combined_description = preprocess_description(tags, description, title)
-    combined_description = f"{title}: {description} {tags}"
+    combined_description = f"{title}: {ai_description} {summary}"
     if not combined_description:
         logging.warning("Skipping book ID %s due to lack of valid description.", book_id)
         return
