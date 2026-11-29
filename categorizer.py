@@ -7,6 +7,7 @@ import argparse
 import os
 import time
 import logging
+import json
 
 import pandas as pd
 import openai
@@ -181,19 +182,25 @@ def preprocess_description(ai_description, description, title):
     return combined_description.strip()
 
 
-def process_books(input_csv, output_csv, categories_file) -> None:
+def process_books(input_json, output_csv, categories_file) -> None:
     """
     Process books by categorizing based on descriptions and saving results.
 
     Args:
-        input_csv (str): Path to the input CSV file with book data.
+        input_json (str): Path to the input JSON file with book data.
         output_csv (str): Path to the output CSV file for results.
         categories_file (str): Path to the text file with categories.
 
     Returns:
         None
     """
-    df = pd.read_csv(input_csv)
+    # Read JSON file
+    with open(input_json, "r", encoding="utf-8") as f:
+        data = json.load(f)
+
+    # Convert to DataFrame
+    df = pd.DataFrame(data)
+
     categories = load_categories_from_file(categories_file)
 
     last_processed_id = get_last_processed_id(output_csv)
@@ -261,13 +268,13 @@ def process_single_book(row, categories, writer, output_file) -> None:
     """
     book_id = row["id"]
     title = row.get("title", "")
-    ai_description = row.get("ai_description", None)
-    # description = row.get("description", "")
-    summary = row.get("summary", "") # Any additional metadata that could be useful
+    # ai_description = row.get("ai_description", None)
+    description = row.get("description", "")
+    # summary = row.get("summary", "")  # Any additional metadata that could be useful
 
     logging.info("Processing book ID: %s", book_id)
     # combined_description = preprocess_description(tags, description, title)
-    combined_description = f"{title}: {ai_description} {summary}"
+    combined_description = f"{title}: {description}"
     if not combined_description:
         logging.warning("Skipping book ID %s due to lack of valid description.", book_id)
         return
@@ -290,14 +297,14 @@ def main():
     parser = argparse.ArgumentParser(
         description="Categorize books based on descriptions using OpenAI."
     )
-    parser.add_argument("input_csv", type=str, help="Path to the input CSV file with book data.")
+    parser.add_argument("input_json", type=str, help="Path to the input JSON file with book data.")
     parser.add_argument(
         "output_csv", type=str, help="Path to the output CSV file for categorized data."
     )
     parser.add_argument("categories_file", type=str, help="Path to the categories text file.")
     args = parser.parse_args()
 
-    process_books(args.input_csv, args.output_csv, args.categories_file)
+    process_books(args.input_json, args.output_csv, args.categories_file)
 
 
 if __name__ == "__main__":
